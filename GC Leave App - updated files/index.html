@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gargi College – Leave</title>
+<meta name="theme-color" content="#0b3c5d">
+<meta name="description" content="Gargi College (University of Delhi) – Leave Management System">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GC Leave">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{--navy:#0b3c5d}
+  html,body{margin:0;height:100%;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;z-index:2;transition:opacity .35s}
+  #splash img{width:110px;height:auto}
+  #splash h1{margin:0;font-size:20px;color:var(--navy);text-align:center}
+  #splash p{margin:0;color:#667;font-size:13.5px;text-align:center;padding:0 24px}
+  .spin{width:30px;height:30px;border:3px solid #dfe7ee;border-top-color:var(--navy);border-radius:50%;animation:r 0.9s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  #off{display:none;color:#b3261e;font-weight:600}
+  #install{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--navy);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0004;align-items:center;gap:10px;font-size:14px}
+  #install img{width:34px;height:34px;border-radius:8px;background:#fff}
+  #install b{display:block}
+  #install button{border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer}
+  #inBtn{background:#f4b400;color:#111}
+  #inX{background:transparent;color:#fff;font-size:18px;padding:4px 8px!important}
+  .ios{display:none}
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="crest.png" alt="Gargi College">
+  <h1>Gargi College<br><span style="font-size:15px;font-weight:600">Leave Management System</span></h1>
+  <div class="spin" id="spin"></div>
+  <p id="msg">Opening…</p>
+  <p id="off">No internet connection. Please connect and try again.</p>
+</div>
+
+<iframe id="app" title="Gargi College Leave Management" allow="clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<div id="install">
+  <img src="icon-192.png" alt="">
+  <div style="flex:1"><b>Install GC Leave app</b><span class="and">Open it like an app from your home screen</span><span class="ios">Tap <b style="display:inline">Share ⬆</b> then <b style="display:inline">Add to Home Screen</b></span></div>
+  <button id="inBtn" class="and">Install</button>
+  <button id="inX" aria-label="Close">✕</button>
+</div>
+
+<script>
+/* The Leave Management web app (Google Apps Script). Change only this if the deployment link changes. */
+const APP_URL = "https://script.google.com/macros/s/AKfycbxd2KUBPcet2pJjPYz6u8d_d9OZzmTrSOhviot97ImqhGAEZJtgiM3FFtjgpopc5J_MxA/exec";
+
+const $ = id => document.getElementById(id);
+function hideSplash(){ $("splash").style.opacity = 0; setTimeout(()=>$("splash").style.display="none", 400); }
+function start(){
+  if (!navigator.onLine){ $("spin").style.display="none"; $("msg").style.display="none"; $("off").style.display="block"; return; }
+  $("off").style.display="none"; $("spin").style.display=""; $("msg").style.display="";
+  $("app").onload = () => setTimeout(hideSplash, 300);
+  $("app").src = APP_URL;
+  setTimeout(hideSplash, 12000);           // never keep the splash for ever
+}
+window.addEventListener("online", () => { if (!$("app").src) start(); });
+start();
+
+/* service worker → makes the site installable and opens the shell even on a weak network */
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* install banner */
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let deferred = null;
+const closed = () => { try { return localStorage.getItem("gcInstallClosed") === "1"; } catch(e){ return false; } };
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); deferred = e;
+  if (!standalone && !closed()) $("install").style.display = "flex";
+});
+$("inBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").style.display = "none"; };
+$("inX").onclick = () => { $("install").style.display = "none"; try { localStorage.setItem("gcInstallClosed","1"); } catch(e){} };
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS && !standalone && !closed()) {
+  document.querySelectorAll(".and").forEach(x => x.style.display = "none");
+  document.querySelectorAll(".ios").forEach(x => x.style.display = "inline");
+  setTimeout(() => $("install").style.display = "flex", 2500);
+}
+</script>
+</body>
+</html>
